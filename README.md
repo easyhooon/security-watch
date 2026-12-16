@@ -73,18 +73,6 @@ GPT 프롬프트와 데이터에는 시스템 이름과 버전이 그대로 들�
 
 ---
 
-## 다운로드 (Windows 단독 실행)
-
-Node.js 설치 없이 실행 가능한 단일 실행 파일(`Security-Watch.exe`)은 GitHub Releases에서 받을 수 있습니다.
-
-- **[최신 버전 다운로드 (GitHub Releases)](https://github.com/borayeon/security-watch/releases/latest)**
-
-1. 원하는 폴더에 `Security-Watch.exe`를 두고 더블클릭합니다. (실행 위치에 `config/`, `data/`, `logs/` 자동 생성)
-2. 코드 서명이 없는 오픈소스 빌드이므로 최초 실행 시 Windows SmartScreen 경고가 뜨면 `추가 정보` → `실행`을 선택하세요.
-3. 브라우저 자동 실행 없이 트레이만 백그라운드로 띄우려면 `--no-browser` 인자를 전달해 실행합니다.
-
----
-
 ## 요구사항 (소스코드 실행 시)
 
 - Windows 10/11, Windows Server 또는 macOS (트레이 아이콘과 `.exe`는 Windows 전용, 웹 서버 단독 실행은 Node.js 지원 OS 가능)
@@ -132,7 +120,9 @@ npm start
 ### Windows UI / 트레이 실행
 
 - 소스코드 환경: `Security-Watch.vbs` 더블클릭 (콘솔 창 없이 백그라운드 서버 + 트레이 아이콘 + Edge 앱 창 실행)
-- 패키징 환경: `Security-Watch.exe` 더블클릭
+- 패키징 환경: `npm run build:exe`로 직접 빌드한 `Security-Watch.exe` 더블클릭
+
+`Security-Watch.vbs`는 콘솔 창을 띄우지 않으려고 `powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden`으로 같은 폴더의 `tray.ps1` 하나만 실행합니다. 보안 솔루션이 이 실행 방식을 차단하면 트레이 없이 `start.bat`으로 서버만 실행할 수 있습니다.
 
 ### Windows 시작프로그램 등록 / 해제
 
@@ -178,6 +168,8 @@ npm run build:exe
 대시보드는 `127.0.0.1`(localhost, 루프백 주소)에서 실행됩니다. 기본 설정에서는 이 프로그램을 켠 컴퓨터에서만 접속할 수 있고, 같은 사내망의 다른 컴퓨터도 접속할 수 없습니다.
 
 등록한 시스템과 버전은 `config/systems.json`에, 수집한 공지와 처리 기록은 `data/`에 저장됩니다. 두 곳 모두 git에 올라가지 않도록 제외되어 있습니다.
+
+![Security Watch 데이터 흐름: 시스템 정보는 내 PC에 저장되고, KISA에는 기술 이름, NVD에는 CVE 번호만 보냅니다](docs/data-flow.svg)
 
 공지를 가져오려면 인터넷에 연결해야 하며, 이때 밖으로 보내는 정보는 다음과 같습니다.
 
