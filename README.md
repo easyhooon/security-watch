@@ -23,9 +23,10 @@ KISA 보호나라 보안공지 RSS와 상세 본문을 주기적으로 수집하
   - 포함 기간(7일 / 30일 / 90일 / 전체)을 선택해 **GPT 프롬프트 복사**, **데이터만 복사**, **Markdown(`.md`)**, **Excel 호환 CSV(`.csv`)** 저장을 지원합니다. 결과 형식은 [보고서 내보내기 형식](#보고서-내보내기-형식)을 참고하세요.
   - `보고서 양식 설정`에서 작성자명과 템플릿을 브라우저 로컬에 저장할 수 있습니다.
 - **심각도 분류**: 공지 내 CVE로 NVD(`services.nvd.nist.gov`) CVSS 점수를 조회해 긴급(9.0+)·높음(7.0+)·중간(4.0+)·낮음으로 분류합니다. CVE 점수가 없으면 KISA 본문 CVSS 점수, 그것도 없으면 취약점 유형 키워드로 추정(`추정` 표시)합니다.
-- **Windows 백그라운드 알림 & 이메일(SMTP)**:
+- **백그라운드 알림(Windows·macOS) & 이메일(SMTP)**:
   - 대시보드 창이 열려 있을 때는 화면 왼쪽 아래 알림 및 브라우저 알림이 표시됩니다.
   - `Security-Watch.exe` 트레이 실행 시 **창을 닫아 두어도 백그라운드에서 신규 관련 공지를 감지해 Windows 트레이 알림**을 띄우며, 알림 클릭 시 대시보드가 열립니다.
+  - macOS에서는 `scripts/mac/install-launch-agent.sh`로 등록하면 로그인할 때 서버가 백그라운드로 뜨고, 신규 관련 공지를 macOS 알림으로 알려 줍니다. ([macOS 백그라운드 실행](#macos-백그라운드-실행--알림))
   - `.env`에 SMTP 정보를 설정하면 신규 관련 공지 발견 시 이메일 알림을 자동 발송합니다.
 
 ## CSV로 등록하기
@@ -86,7 +87,7 @@ Node.js 설치 없이 실행 가능한 단일 실행 파일(`Security-Watch.exe`
 
 ## 요구사항 (소스코드 실행 시)
 
-- Windows 10/11 또는 Windows Server (웹 서버 단독 실행은 Node.js 지원 OS 가능)
+- Windows 10/11, Windows Server 또는 macOS (트레이 아이콘과 `.exe`는 Windows 전용, 웹 서버 단독 실행은 Node.js 지원 OS 가능)
 - Node.js **22.13 이상**
 - 인터넷 연결 (KISA RSS·상세 페이지 및 NVD CVSS 조회)
 - (선택) 이메일 알림 사용 시 SMTP 발송 계정/서버 정보
@@ -101,7 +102,7 @@ Copy-Item .env.example .env
 ```
 
 - `config/systems.json`이 없으면 최초 실행 시 `config/systems.example.json`을 복사해 자동 생성합니다.
-- `.env` 설정 없이도 RSS 수집·대시보드·Windows 알림은 정상 동작합니다.
+- `.env` 설정 없이도 RSS 수집·대시보드·Windows/macOS 알림은 정상 동작합니다.
 - KISA RSS에는 최신 공지 10건만 올라오므로, 처음 실행할 때 최근 90일 공지를 게시판 목록에서 한 번 가져옵니다. 새 기술을 등록하면 해당 기술명으로 지난 2년 공지를 검색해 가져오며, 보안공지 탭의 '지난 공지 가져오기'로 직접 실행할 수도 있습니다. (지난 공지는 메일을 보내지 않습니다)
 
 ### 주요 `.env` 옵션
@@ -137,6 +138,23 @@ npm start
 
 - 등록: `scripts/startup-register.bat`
 - 해제: `scripts/startup-unregister.bat`
+
+### macOS 백그라운드 실행 / 알림
+
+Windows 트레이와 같은 역할을 launchd로 합니다. 트레이 아이콘과 메뉴 막대 아이콘은 없습니다.
+
+```bash
+npm install
+./scripts/mac/install-launch-agent.sh     # 로그인 시 자동 실행 등록 + 지금 바로 실행
+node scripts/mac/agent.mjs --test         # 샘플 알림 확인
+./scripts/mac/uninstall-launch-agent.sh   # 해제 (공지 DB·설정은 그대로 남음)
+```
+
+- 서버와 알림 에이전트가 함께 뜨고, 꺼지면 launchd가 다시 띄웁니다. 로그는 `logs/mac-agent.log`에 남습니다.
+- 신규 관련 공지는 1분마다 확인합니다. 처음 실행할 때 이미 있던 공지(지난 공지 가져오기 포함)는 알리지 않습니다.
+- 터미널에서 `npm start`로 이미 서버를 띄워 두었다면 서버를 새로 띄우지 않고 알림만 맡습니다.
+- 알림을 눌러 대시보드를 열려면 `brew install terminal-notifier`가 필요합니다. 없으면 알림만 표시됩니다. 설치한 뒤에는 등록 스크립트를 다시 실행하세요.
+- Node.js 경로를 plist에 기록하므로, Node.js 버전을 바꾼 뒤에는 등록 스크립트를 다시 실행하세요.
 
 ---
 
@@ -181,7 +199,7 @@ npm run build:exe
 | 코드에 적힌 외부 주소 | `git grep -nE "https?://" -- src public` | KISA, NVD, 화면 아래 원작자 GitHub 링크, 그리고 접속하지 않는 주소(SVG 규격, 이 서버 자신의 주소) |
 | 설치하는 패키지의 알려진 취약점 | `npm audit` | `found 0 vulnerabilities` (2026-12-16 확인) |
 
-관리자 권한을 요청하는 코드는 없습니다. Windows 시작프로그램에는 `scripts/startup-register.bat`을 직접 실행했을 때만 등록되며, `scripts/startup-unregister.bat`으로 해제할 수 있습니다.
+관리자 권한을 요청하는 코드는 없습니다. Windows 시작프로그램에는 `scripts/startup-register.bat`을 직접 실행했을 때만 등록되며, `scripts/startup-unregister.bat`으로 해제할 수 있습니다. macOS도 `scripts/mac/install-launch-agent.sh`를 직접 실행했을 때만 `~/Library/LaunchAgents/com.securitywatch.agent.plist`가 생기며, `scripts/mac/uninstall-launch-agent.sh`로 해제할 수 있습니다.
 
 ### 주의할 점
 
