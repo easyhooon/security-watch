@@ -227,7 +227,9 @@ function actionOf(t) {
   if (t.needsUpdate) {
     const manual = t.targetSource === "manual";
     const tip = manual ? "시스템 관리에서 직접 지정한 버전" : "미처리 KISA 공지의 해결 버전 중 현재 버전과 같은 계열의 버전으로 자동 계산했습니다.";
-    return { kind: "update", text: ver(cur || "미입력", `<span class="to" data-tip="${tip}">${esc(t.effectiveTarget)}</span>${manual ? `<span class="tag">직접 지정</span>` : ""}`, "→") };
+    const major = !manual && t.autoTargetMajor
+      ? `<span class="tag" data-tip="공지에 현재 버전과 같은 메이저 계열의 해결 버전이 없어 다음 메이저 버전으로 안내합니다. 호환성을 확인한 뒤 올리세요.">메이저 업그레이드</span>` : "";
+    return { kind: "update", text: ver(cur || "미입력", `<span class="to" data-tip="${tip}">${esc(t.effectiveTarget)}</span>${manual ? `<span class="tag">직접 지정</span>` : major}`, "→") };
   }
   if (!cur) return { kind: "nover", text: `<span class="no-ver">현재 버전이 입력되지 않았습니다</span>` };
   if (t.patched) return { kind: "patched", text: ver(cur, `<span class="muted">이미 해결된 버전입니다</span>`) };

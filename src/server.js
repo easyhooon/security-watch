@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sea from "node:sea";
 import { initDb, saveDb, getSqliteVersion, listPosts, getStats, updateStatus, recomputeMatches, getMeta, setMeta } from "./db.js";
-import { matchTechnologies, techMatches, keywords } from "./matcher.js";
+import { matchTechnologies, techMatches, productMatches, keywords } from "./matcher.js";
 import { getSystems, saveSystems, syncSelfRuntime, completeUpdate, undoUpdate, ackPosts, unackPosts, needsUpdate } from "./systems.js";
 import { collectKisa, backfillKisa } from "./collector.js";
 import { getTechCatalog, syncKisaCatalog, hasArchive, parseSystemText } from "./catalog.js";
@@ -27,8 +27,7 @@ function recompute() {
 
 // 공지 내 추출 버전 중 해당 기술과 관련된 해결 버전 후보 고르기
 function hintForTech(tech, versions = []) {
-  const hay = (v) => String(v.product || "").toLowerCase();
-  const hits = versions.filter(v => techMatches(hay(v), tech));
+  const hits = versions.filter(v => productMatches(v.product, tech));
   const list = hits.length ? hits : versions;
   const out = list.map(v => {
     const ver = v.affected && v.fixed ? `${v.affected} → ${v.fixed}` : (v.fixed || v.affected);
@@ -59,6 +58,7 @@ function targetInfo(t, openPosts) {
     targetSource: manual ? "manual" : (autoVer ? "auto" : ""),
     autoTarget: autoVer,
     autoTargetPost: autoVer ? auto.post : "",
+    autoTargetMajor: !!autoVer && !!auto.major,
     patched: !effective && !!auto?.patched
   };
 }
