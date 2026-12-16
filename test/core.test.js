@@ -79,6 +79,10 @@ test("techMatches respects ASCII word boundaries", () => {
   const tech = { name: "Node.js", aliases: ["node"] };
   assert.equal(techMatches("New Node vulnerability found", tech), true);
   assert.equal(techMatches("Anode cathode battery", tech), false);
+  // 참고 사이트 URL 안의 단어(gitlab.alpinelinux.org)는 제품 언급으로 보지 않음
+  const gitlab = { name: "GitLab", aliases: [] };
+  assert.equal(techMatches("Oracle 제품 보안 업데이트 권고\n[16] Alpine : https://gitlab.alpinelinux.org/alpine/aports", gitlab), false);
+  assert.equal(techMatches("GitLab 제품 보안 업데이트 권고\n참고: https://about.gitlab.com/releases", gitlab), true);
 });
 
 test("db listPosts limit=0 returns all rows and recomputeMatches updates version after completeUpdate", async () => {
@@ -234,6 +238,19 @@ test("versions: 업데이트할 버전 자동 계산 (같은 계열의 가장 �
   // 메이저 자릿수가 1자리 → 2자리로 올라가는 정상 버전 업그레이드는 허용
   const pg9 = [{ id: "p9", extracted_versions: [{ product: "PostgreSQL", fixed: "10.1" }] }];
   assert.equal(autoTargetVersion({ name: "PostgreSQL", currentVersion: "9.6" }, pg9)?.ver, "10.1");
+  // 'apache' 같은 일반 단어 키워드로 다른 Apache 제품(Juneau 9.2.1)의 해결 버전을 가져오지 않음
+  const httpd = { name: "Apache HTTP Server", aliases: ["apache"], currentVersion: "2.4.62" };
+  const apachePosts = [
+    { id: "juneau", extracted_versions: [{ product: "Apache Juneau", fixed: "9.2.1 이상" }] },
+    { id: "httpd", extracted_versions: [{ product: "Apache HTTP Server", fixed: "2.4.72 이상" }] }
+  ];
+  assert.deepEqual(autoTargetVersion(httpd, apachePosts), { ver: "2.4.72", post: "httpd" });
+  // 미리 정해 둔 자동 키워드(Linux Kernel → 리눅스)는 일반 단어여도 제품명 칸 비교에 씀
+  const kernel = [{ id: "k", extracted_versions: [{ product: "리눅스 커널", fixed: "6.1.120 이상" }] }];
+  assert.equal(autoTargetVersion({ name: "Linux Kernel", aliases: [], currentVersion: "6.1.10" }, kernel)?.ver, "6.1.120");
+  // 같은 메이저 계열의 해결 버전이 없으면 다음 메이저로 안내하되 major로 표시
+  const node = [{ id: "nd", extracted_versions: [{ product: "Node.js", fixed: "22.24.0 이상" }, { product: "Node.js", fixed: "24.24.0 이상" }] }];
+  assert.deepEqual(autoTargetVersion({ name: "Node.js", currentVersion: "20.11.0" }, node), { ver: "22.24.0", post: "nd", major: true });
   // 자동 키워드: 이름만 입력해도 postgres 표기 공지와 일치
   assert.equal(techMatches("postgres 보안 업데이트", { name: "PostgreSQL", aliases: [] }), true);
 });
