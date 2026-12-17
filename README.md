@@ -1,6 +1,15 @@
 # Security Watch
 
-KISA 보호나라 보안공지 RSS와 상세 본문을 15분마다(`POLL_CRON`으로 변경 가능) 수집하고, 시스템별로 등록한 기술·버전과 매칭해 조치 대상과 진행 현황을 관리하는 로컬 웹 대시보드입니다. 내 컴퓨터의 `127.0.0.1`에서만 실행되며, 등록한 시스템 이름과 버전은 KISA나 NVD로 보내지 않습니다. ([자세히](#내-컴퓨터-안에서만-실행됩니다))
+KISA 보호나라 보안공지 RSS와 상세 본문을 15분마다(`POLL_CRON`으로 변경 가능) 수집하고, 시스템별로 등록한 기술·버전과 매칭해 조치 대상과 진행 현황을 관리하는 로컬 웹 대시보드입니다. 내 컴퓨터의 `127.0.0.1`에서만 실행되며, 등록한 시스템 이름과 버전은 KISA나 NVD로 보내지 않습니다. ([보안공지 수집 방식](docs/collection.md) · [저장 및 외부 전송 범위](#내-컴퓨터-안에서만-실행됩니다))
+
+## 빠른 시작
+
+| 실행 방식 | 필요한 것 | 시작하기 |
+|---|---|---|
+| Windows 데스크톱 창과 트레이 | `Security-Watch.exe` (Node.js 설치 불필요) | [Windows 데스크톱 실행](#windows-데스크톱-실행) |
+| Windows·macOS 브라우저 | 소스 코드와 Node.js | [브라우저에서 실행](#브라우저에서-실행) |
+
+두 방식 모두 같은 대시보드를 보여 줍니다. 상단에서 **자동 (기기 설정)**, **라이트 모드**, **다크 모드**를 선택할 수 있고, 선택은 현재 브라우저에 저장됩니다. Windows에서 exe를 이미 실행했다면 [localhost:3080](http://127.0.0.1:3080)을 브라우저에서 열어도 됩니다. 서버를 두 번 켤 필요는 없습니다. 이 주소는 서버를 실행한 PC에서만 열립니다.
 
 ---
 ![이슈 현황 화면](docs/issues.png)
@@ -73,25 +82,35 @@ GPT 프롬프트와 데이터에는 시스템 이름과 버전이 그대로 들�
 ![시스템 관리](docs/systems.png)
 
 ### KISA 보안공지
-![보안공지](docs/posts.png)
+![보안공지 라이트 모드, 가상 데이터](docs/posts-light.jpg)
+
+<details>
+<summary>다크 모드 화면 보기</summary>
+
+![보안공지 다크 모드, 가상 데이터](docs/posts-dark.jpg)
+
+</details>
 
 ---
 
-## 요구사항 (소스코드 실행 시)
+## 브라우저에서 실행
 
-- Windows 10/11, Windows Server 또는 macOS (트레이 아이콘과 `.exe`는 Windows 전용, 웹 서버 단독 실행은 Node.js 지원 OS 가능)
-- Node.js **22.13 이상**
-- 인터넷 연결 (KISA RSS·상세 페이지 및 NVD CVSS 조회)
-- (선택) 이메일 알림 사용 시 SMTP 발송 계정/서버 정보
+1. [소스 ZIP](https://github.com/mps-jihun-lee/security-watch/archive/refs/heads/main.zip)을 내려받아 압축을 풉니다. 이미 저장소를 클론했다면 그 폴더를 사용합니다.
+2. 터미널에서 `node -v`, `npm -v`로 설치 여부를 확인합니다. Node.js가 없거나 22.13 미만이면 [Node.js 공식 다운로드](https://nodejs.org/en/download)에서 운영체제에 맞는 LTS 설치 프로그램을 받습니다. npm은 함께 설치됩니다. 설치한 뒤 터미널을 다시 열어 버전을 확인하세요.
+3. `package.json`이 있는 폴더에서 아래 명령을 실행합니다. `npm ci`는 처음 설치할 때와 `package-lock.json`이 바뀌었을 때만 실행하면 됩니다.
 
----
-
-## 설치 및 설정
-
-```powershell
-npm install
-Copy-Item .env.example .env
+```sh
+npm ci
+npm start
 ```
+
+4. 터미널을 켜 둔 상태에서 브라우저로 [http://127.0.0.1:3080](http://127.0.0.1:3080)을 엽니다. 끄려면 터미널에서 `Ctrl+C`를 누릅니다. Windows에서는 Node.js 설치 후 `start.bat`을 대신 실행할 수 있습니다.
+
+공지 수집에는 인터넷 연결이 필요합니다. 3080 포트가 이미 사용 중이면 Security Watch가 실행 중인지 먼저 확인하세요. 다른 프로그램이 사용 중이면 `.env`에서 `PORT`를 바꾸고 새 주소로 접속합니다.
+
+### 선택 설정
+
+기본 실행에는 `.env`가 필요하지 않습니다. 포트나 이메일(SMTP) 등을 설정하려면 `.env.example`을 `.env`로 복사하세요. Windows PowerShell은 `Copy-Item .env.example .env`, macOS는 `cp .env.example .env`를 사용합니다.
 
 - `config/systems.json`이 없으면 최초 실행 시 `config/systems.example.json`을 복사해 자동 생성합니다.
 - `.env` 설정 없이도 RSS 수집·대시보드·Windows/macOS 알림은 정상 동작합니다.
@@ -113,18 +132,12 @@ Copy-Item .env.example .env
 
 ## 실행 및 자동 시작
 
-### 일반 실행
+### Windows 데스크톱 실행
 
-```powershell
-npm start
-```
-
-또는 `start.bat`을 실행한 뒤 브라우저에서 `http://127.0.0.1:3080`으로 접속합니다.
-
-### Windows UI / 트레이 실행
-
-- 소스코드 환경: `Security-Watch.vbs` 더블클릭 (콘솔 창 없이 백그라운드 서버 + 트레이 아이콘 + Edge 앱 창 실행)
-- 패키징 환경: `npm run build:exe`로 직접 빌드한 `Security-Watch.exe` 더블클릭
+- **exe를 받은 경우:** `Security-Watch.exe`를 쓰기 가능한 폴더에 두고 실행합니다. Node.js는 필요하지 않습니다. 트레이에서 대시보드를 열거나 브라우저에서 같은 로컬 주소를 열 수 있습니다.
+- 이 저장소에서 배포한 exe는 아직 없습니다. 원본 프로젝트의 exe에는 이 저장소의 변경 사항이 들어 있지 않습니다.
+- **exe가 없는 경우:** [브라우저에서 실행](#브라우저에서-실행)하거나, Windows에서 [직접 빌드](#테스트-및-실행-파일-빌드)합니다. 소스에서도 Node.js 설치 후 `Security-Watch.vbs`를 실행하면 트레이와 Edge 앱 창을 사용할 수 있습니다.
+- **업데이트:** exe는 트레이에서 종료한 뒤 새 exe로 교체합니다. 같은 폴더의 `config/`, `data/`, `.env`는 그대로 둡니다. 소스로 실행 중이면 새 소스를 받아 실행합니다. CSS만 바뀌었다면 소스 업데이트 후 브라우저 새로고침으로 반영됩니다.
 
 `Security-Watch.vbs`는 콘솔 창을 띄우지 않으려고 `powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden`으로 같은 폴더의 `tray.ps1` 하나만 실행합니다. 보안 솔루션이 이 실행 방식을 차단하면 트레이 없이 `start.bat`으로 서버만 실행할 수 있습니다.
 
