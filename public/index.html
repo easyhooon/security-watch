@@ -4,6 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Security Watch</title>
+  <script>
+    (() => {
+      const key = "sw-theme";
+      const themes = ["system", "light", "dark"];
+      const systemDark = matchMedia("(prefers-color-scheme: dark)");
+      let theme = "system";
+      try {
+        const saved = localStorage.getItem(key);
+        if (themes.includes(saved)) theme = saved;
+      } catch {}
+      const apply = () => {
+        document.documentElement.dataset.theme =
+          theme === "system" ? (systemDark.matches ? "dark" : "light") : theme;
+      };
+      apply();
+      systemDark.addEventListener("change", apply);
+      document.addEventListener("DOMContentLoaded", () => {
+        const select = document.getElementById("theme");
+        select.value = theme;
+        select.addEventListener("change", () => {
+          theme = select.value;
+          apply();
+          try { localStorage.setItem(key, theme); } catch {}
+        });
+      });
+    })();
+  </script>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -24,6 +51,11 @@
     </div>
 
     <div class="side-foot">
+      <select id="theme" aria-label="화면 모드">
+        <option value="system">자동 (기기 설정)</option>
+        <option value="light">라이트 모드</option>
+        <option value="dark">다크 모드</option>
+      </select>
       <button id="help" class="ghost" data-tip="사용 방법 안내를 다시 봅니다.">사용 안내</button>
     </div>
   </header>
