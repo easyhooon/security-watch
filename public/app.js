@@ -177,9 +177,13 @@ function applyServerSystems(next, { forceRender = false, refreshedAt } = {}) {
 async function loadSystems(forceRender = false) {
   applyServerSystems(await api("/api/systems"), { forceRender });
 }
+function setBadge(name, val) {
+  const text = val || "";
+  $$(`[data-badge="${name}"]`).forEach(el => { el.textContent = text; });
+}
 async function loadStats() {
   const s = await api("/api/stats");
-  $("postBadge").textContent = s.pending || "";
+  setBadge("posts", s.pending);
   return s;
 }
 function setDirty(v) {
@@ -295,9 +299,9 @@ function renderIssues() {
   setStat("stUpd", sum.updateCount, sum.issueItemCount ? `조치 항목 ${sum.issueItemCount}건 중` : "조치 항목 없음");
   setStat("stPost", sum.openPostCount, sum.openPostCount ? "관련 공지만 집계" : "미처리 공지 없음");
   setStat("stTech", sum.totalTechs, `${sum.totalSystems}개 시스템`);
-  $("issueBadge").textContent = sum.issueItemCount || "";
-  // 사이드바 '보안공지' 배지도 미처리 관련 공지(고유 건수)와 항상 일치시킴
-  $("postBadge").textContent = sum.openPostCount || "";
+  setBadge("issues", sum.issueItemCount);
+  // 사이드바·모바일 '보안공지' 배지도 미처리 관련 공지(고유 건수)와 항상 일치시킴
+  setBadge("posts", sum.openPostCount);
 
   $$("[data-stat-filter]").forEach(card => {
     const f = card.dataset.statFilter;
@@ -327,7 +331,7 @@ function renderIssues() {
         { key: "none", label: "미분류", count: sum.nonePostCount }
       ];
       cvssEl.hidden = false;
-      cvssEl.innerHTML = "미처리 공지의 심각도: " + tiers.filter(x => x.count).map(x => `<span class="sev-${x.key}">${x.label} ${x.count}건</span>`).join(", ");
+      cvssEl.innerHTML = `<span class="muted">미처리 공지 심각도</span>` + tiers.filter(x => x.count).map(x => `<span class="sev sev-${x.key}">${x.label} ${x.count}건</span>`).join("");
     } else {
       cvssEl.hidden = true;
       cvssEl.innerHTML = "";
@@ -547,7 +551,7 @@ function renderSystems() {
           </div>` : ""}
         </div>`;
         }).join("")}
-        <button class="small" data-addtech="${si}" data-tip="이 시스템에 기술을 추가합니다. 기술명과 현재 버전만 입력하면 됩니다.">기술 추가</button>
+        <button type="button" class="outline small" data-addtech="${si}" data-tip="이 시스템에 기술을 추가합니다. 기술명과 현재 버전만 입력하면 됩니다.">+ 기술 추가</button>
       </div>` : ""}
     </article>`;
   }).join("");
@@ -1526,7 +1530,7 @@ $("refreshIssues")?.addEventListener("click", async () => {
   try {
     const r = await api("/api/refresh", { method: "POST", body: "{}" });
     applyServerSystems(r.systems, { forceRender: true, refreshedAt: r.refreshedAt });
-    $("postBadge").textContent = r.stats?.pending || "";
+    setBadge("posts", r.stats?.pending);
     if (!$("tab-posts").hidden) loadPosts();
     await health();
     checkNew();
@@ -1538,17 +1542,24 @@ $("refreshIssues")?.addEventListener("click", async () => {
   finally { b.disabled = false; b.textContent = "갱신"; }
 });
 
-$("collect").addEventListener("click", async () => {
+async function triggerCollect() {
   const b = $("collect");
+  const mb = document.querySelector("[data-mobile-collect]");
   b.disabled = true; b.textContent = "수집 중...";
+  if (mb) { mb.disabled = true; mb.textContent = "수집 중"; }
   try {
     const r = await api("/api/collect", { method: "POST" });
     note(r.skipped ? "이미 수집 중입니다." : `수집 완료 · 신규 ${r.inserted}건 / 관련 ${r.matched}건 / 메일 ${r.notified}건`);
     await loadSystems(true); await Promise.all([loadStats(), loadPosts(), health()]);
     checkNew();
   } catch (err) { fail("수집 실패: " + err.message); }
-  finally { b.disabled = false; b.textContent = "지금 수집"; }
-});
+  finally {
+    b.disabled = false; b.textContent = "지금 수집";
+    if (mb) { mb.disabled = false; mb.textContent = "수집"; }
+  }
+}
+$("collect").addEventListener("click", triggerCollect);
+document.querySelector("[data-mobile-collect]")?.addEventListener("click", triggerCollect);
 
 /* ───────── 알림 (본문 왼쪽 아래: 목록의 버튼을 가리지 않는 자리) ───────── */
 // 되돌리기 버튼이 있는 알림 (8초)
@@ -1703,14 +1714,21 @@ function scheduleFastPoll() {
   }, 8000);
 }
 async function health() {
+  const mh = document.querySelector("[data-mobile-health]");
   try {
     const h = await api("/api/health");
-    $("health").textContent = h.collecting ? "수집 중" : (h.enriching ? "CVSS 조회 중" : "수집 정상");
+    const label = h.collecting ? "수집 중" : (h.enriching ? "CVSS 조회 중" : "수집 정상");
+    $("health").textContent = label;
     $("health").classList.remove("warn");
+    if (mh) { mh.textContent = label; mh.classList.remove("warn"); }
     renderLastCollect(h);
     if (h.collecting || h.enriching) scheduleFastPoll();
   }
-  catch { $("health").textContent = "서버에 연결할 수 없음"; $("health").classList.add("warn"); }
+  catch {
+    $("health").textContent = "연결 불가";
+    $("health").classList.add("warn");
+    if (mh) { mh.textContent = "연결 불가"; mh.classList.add("warn"); }
+  }
 }
 showTab(location.hash.slice(1));
 (async () => {
